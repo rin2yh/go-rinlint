@@ -68,10 +68,10 @@ func ownModule(pass *analysis.Pass) string {
 }
 
 func contracts(pkg *types.Package, own string) []contract {
-	var found []contract
 	if own == "" {
-		return found
+		return nil
 	}
+	var found []contract
 	for _, p := range append([]*types.Package{pkg}, pkg.Imports()...) {
 		if p.Path() != own && !strings.HasPrefix(p.Path(), own+"/") {
 			continue
