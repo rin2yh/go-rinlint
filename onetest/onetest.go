@@ -28,12 +28,16 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	parsed := map[string]*ast.File{}
+	for _, f := range pass.Files {
+		parsed[pass.Fset.File(f.Package).Name()] = f
+	}
 	for _, f := range pass.Files {
 		source, isTest := syntax.SourceOfTest(pass.Fset, f)
 		if !isTest {
 			continue
 		}
-		want, err := testNames(source)
+		want, err := testNames(source, parsed[source])
 		if err != nil {
 			return nil, err
 		}
@@ -47,14 +51,17 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-func testNames(source string) (map[string]bool, error) {
+func testNames(source string, f *ast.File) (map[string]bool, error) {
 	names := map[string]bool{}
-	f, err := parser.ParseFile(token.NewFileSet(), source, nil, parser.SkipObjectResolution)
-	if os.IsNotExist(err) {
-		return names, nil
-	}
-	if err != nil {
-		return nil, err
+	if f == nil {
+		var err error
+		f, err = parser.ParseFile(token.NewFileSet(), source, nil, parser.SkipObjectResolution)
+		if os.IsNotExist(err) {
+			return names, nil
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 	for fn := range syntax.Funcs(f) {
 		names[testName(fn)] = true

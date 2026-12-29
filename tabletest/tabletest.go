@@ -27,10 +27,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	for _, f := range pass.Files {
-		if _, isTest := syntax.SourceOfTest(pass.Fset, f); !isTest || ast.IsGenerated(f) {
-			continue
-		}
+	for _, f := range syntax.WrittenTests(pass.Fset, pass.Files) {
 		for n := range ast.Preorder(f) {
 			var stmts []ast.Stmt
 			switch n := n.(type) {
