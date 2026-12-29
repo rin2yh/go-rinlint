@@ -9,5 +9,8 @@ import (
 )
 
 func Test_run(t *testing.T) {
+	if err := mimicmock.Analyzer.Flags.Set("module", "github.com/gopherconjp/assie"); err != nil {
+		t.Fatal(err)
+	}
 	analysistest.Run(t, analysistest.TestData(), mimicmock.Analyzer, "github.com/gopherconjp/assie/a")
 }

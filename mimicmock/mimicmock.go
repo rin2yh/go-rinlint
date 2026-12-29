@@ -13,9 +13,10 @@ import (
 	"github.com/rin2yh/go-rinlint/syntax"
 )
 
-const module = "github.com/gopherconjp/assie/"
+var module string
 
 func init() {
+	Analyzer.Flags.StringVar(&module, "module", "", "module path whose interfaces must be mocked by mimic (default: the module of the analyzed package)")
 	plugin.Register(Analyzer, register.LoadModeTypesInfo)
 }
 
@@ -26,7 +27,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	ours := contracts(pass.Pkg)
+	ours := contracts(pass.Pkg, ownModule(pass))
 	for _, f := range pass.Files {
 		if _, isTest := syntax.SourceOfTest(pass.Fset, f); !isTest || ast.IsGenerated(f) {
 			continue
@@ -59,10 +60,20 @@ type contract struct {
 	methods *types.Interface
 }
 
-func contracts(pkg *types.Package) []contract {
+func ownModule(pass *analysis.Pass) string {
+	if module == "" && pass.Module != nil {
+		return pass.Module.Path
+	}
+	return module
+}
+
+func contracts(pkg *types.Package, own string) []contract {
 	var found []contract
+	if own == "" {
+		return found
+	}
 	for _, p := range append([]*types.Package{pkg}, pkg.Imports()...) {
-		if !strings.HasPrefix(p.Path(), module) {
+		if p.Path() != own && !strings.HasPrefix(p.Path(), own+"/") {
 			continue
 		}
 		for _, name := range p.Scope().Names() {

@@ -75,3 +75,8 @@ b`,
 	}
 	return []any{want, named, byName, tree, mock, raw, spec{name: "a", all: []spec{{name: "b"}}}}
 }
+
+func rangesShared() {
+	for range shared {
+	}
+}

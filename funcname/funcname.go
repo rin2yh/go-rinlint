@@ -15,6 +15,7 @@ import (
 )
 
 func init() {
+	Analyzer.Flags.StringVar(&extraVerbs, "verbs", "", "comma-separated verbs to allow in addition to the built-in list")
 	plugin.Register(Analyzer, register.LoadModeSyntax)
 }
 
@@ -23,6 +24,8 @@ var verbList string
 
 var verbs = strings.Fields(verbList)
 
+var extraVerbs string
+
 var Analyzer = &analysis.Analyzer{
 	Name: "funcname",
 	Doc:  "requires functions that do something to start with a verb and functions that return a value not to start with Get (docs/adr/20261226104701-function-names.md)",
@@ -30,6 +33,7 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	allowed := append(strings.FieldsFunc(strings.ToLower(extraVerbs), isSeparator), verbs...)
 	for _, f := range pass.Files {
 		for fn := range syntax.Funcs(f) {
 			if isEntryPoint(fn) {
@@ -42,12 +46,16 @@ func run(pass *analysis.Pass) (any, error) {
 				if word == "get" {
 					pass.Reportf(fn.Name.Pos(), "%s は値を返すので、Get を外して返すものの名前にする", name)
 				}
-			case word != "on" && !slices.Contains(verbs, word):
-				pass.Reportf(fn.Name.Pos(), "%s は処理をする関数なので、動詞から始める。%q が動詞なら tools/lint/funcname/verbs.txt に足す", name, word)
+			case word != "on" && !slices.Contains(allowed, word):
+				pass.Reportf(fn.Name.Pos(), "%s は処理をする関数なので、動詞から始める。%q が動詞なら github.com/rin2yh/go-rinlint の funcname/verbs.txt か、設定 verbs に足す", name, word)
 			}
 		}
 	}
 	return nil, nil
+}
+
+func isSeparator(r rune) bool {
+	return r == ',' || unicode.IsSpace(r)
 }
 
 func isEntryPoint(fn *ast.FuncDecl) bool {

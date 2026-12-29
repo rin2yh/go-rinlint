@@ -24,11 +24,12 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	tables := findTables(pass)
 	for _, f := range pass.Files {
 		if _, isTest := syntax.SourceOfTest(pass.Fset, f); !isTest || ast.IsGenerated(f) {
 			continue
 		}
-		tables, reported := findTables(pass, f), map[ast.Expr]bool{}
+		reported := map[ast.Expr]bool{}
 		ast.Inspect(f, func(n ast.Node) bool {
 			if e, ok := n.(ast.Expr); ok && reported[e] {
 				return false
@@ -60,18 +61,19 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-func findTables(pass *analysis.Pass, f *ast.File) map[ast.Expr]bool {
+func findTables(pass *analysis.Pass) map[ast.Expr]bool {
 	tables := map[ast.Expr]bool{}
 	ranged := map[types.Object]bool{}
-	ast.Inspect(f, func(n ast.Node) bool {
-		if loop, ok := n.(*ast.RangeStmt); ok {
-			tables[loop.X] = true
-			if id, ok := loop.X.(*ast.Ident); ok {
-				ranged[pass.TypesInfo.ObjectOf(id)] = true
+	for _, f := range pass.Files {
+		for n := range ast.Preorder(f) {
+			if loop, ok := n.(*ast.RangeStmt); ok {
+				tables[loop.X] = true
+				if id, ok := loop.X.(*ast.Ident); ok {
+					ranged[pass.TypesInfo.ObjectOf(id)] = true
+				}
 			}
 		}
-		return true
-	})
+	}
 	mark := func(names, values []ast.Expr) {
 		for i, v := range values {
 			if len(names) != len(values) {
@@ -82,19 +84,20 @@ func findTables(pass *analysis.Pass, f *ast.File) map[ast.Expr]bool {
 			}
 		}
 	}
-	ast.Inspect(f, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			mark(n.Lhs, n.Rhs)
-		case *ast.ValueSpec:
-			names := make([]ast.Expr, len(n.Names))
-			for i, id := range n.Names {
-				names[i] = id
+	for _, f := range pass.Files {
+		for n := range ast.Preorder(f) {
+			switch n := n.(type) {
+			case *ast.AssignStmt:
+				mark(n.Lhs, n.Rhs)
+			case *ast.ValueSpec:
+				names := make([]ast.Expr, len(n.Names))
+				for i, id := range n.Names {
+					names[i] = id
+				}
+				mark(names, n.Values)
 			}
-			mark(names, n.Values)
 		}
-		return true
-	})
+	}
 	return tables
 }
 
