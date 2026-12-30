@@ -6,10 +6,11 @@ description = "Run the Go test suites"
 run = "go test -race ./..."
 
 [tasks.lint]
-description = "Check formatting, run go vet, and check that actions.lock covers the workflows"
+description = "Check formatting, run go vet and the linters of this repository on itself (except golangci, which follows the names of golangci-lint), and check that actions.lock covers the workflows"
 run = [
   'test -z "$(gofmt -l .)" || { gofmt -l . >&2; echo "run gofmt -w ." >&2; exit 1; }',
   "go vet ./...",
+  "go run ./cmd/rinlint $(go list ./... | grep -v '/golangci$')",
   "go tool -modfile=tools/dev/go.mod gh-actions-lock --verify-local",
 ]
 
