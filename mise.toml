@@ -1,0 +1,10 @@
+[tools]
+go = "1.27.5"
+
+[tasks.test]
+description = "Run the Go test suites"
+run = "go test -race ./..."
+
+[tasks.lint]
+description = "Check formatting and run go vet"
+run = ['test -z "$(gofmt -l .)" || { gofmt -l . >&2; echo "run gofmt -w ." >&2; exit 1; }', "go vet ./..."]
