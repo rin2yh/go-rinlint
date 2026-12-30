@@ -24,11 +24,12 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	tables := findTables(pass)
 	for _, f := range pass.Files {
 		if _, isTest := syntax.SourceOfTest(pass.Fset, f); !isTest || ast.IsGenerated(f) {
 			continue
 		}
-		tables, reported := findTables(pass, f), map[ast.Expr]bool{}
+		reported := map[ast.Expr]bool{}
 		ast.Inspect(f, func(n ast.Node) bool {
 			if e, ok := n.(ast.Expr); ok && reported[e] {
 				return false
@@ -60,41 +61,45 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-func findTables(pass *analysis.Pass, f *ast.File) map[ast.Expr]bool {
+type assignment struct {
+	name  ast.Expr
+	value ast.Expr
+}
+
+func findTables(pass *analysis.Pass) map[ast.Expr]bool {
 	tables := map[ast.Expr]bool{}
 	ranged := map[types.Object]bool{}
-	ast.Inspect(f, func(n ast.Node) bool {
-		if loop, ok := n.(*ast.RangeStmt); ok {
-			tables[loop.X] = true
-			if id, ok := loop.X.(*ast.Ident); ok {
-				ranged[pass.TypesInfo.ObjectOf(id)] = true
-			}
-		}
-		return true
-	})
-	mark := func(names, values []ast.Expr) {
-		for i, v := range values {
-			if len(names) != len(values) {
-				return
-			}
-			if id, ok := names[i].(*ast.Ident); ok && ranged[pass.TypesInfo.ObjectOf(id)] {
-				tables[v] = true
+	var assigned []assignment
+	for _, f := range pass.Files {
+		for n := range ast.Preorder(f) {
+			switch n := n.(type) {
+			case *ast.RangeStmt:
+				tables[n.X] = true
+				if id, ok := n.X.(*ast.Ident); ok {
+					ranged[pass.TypesInfo.ObjectOf(id)] = true
+				}
+			case *ast.AssignStmt:
+				if len(n.Lhs) != len(n.Rhs) {
+					continue
+				}
+				for i, v := range n.Rhs {
+					assigned = append(assigned, assignment{n.Lhs[i], v})
+				}
+			case *ast.ValueSpec:
+				if len(n.Names) != len(n.Values) {
+					continue
+				}
+				for i, v := range n.Values {
+					assigned = append(assigned, assignment{n.Names[i], v})
+				}
 			}
 		}
 	}
-	ast.Inspect(f, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.AssignStmt:
-			mark(n.Lhs, n.Rhs)
-		case *ast.ValueSpec:
-			names := make([]ast.Expr, len(n.Names))
-			for i, id := range n.Names {
-				names[i] = id
-			}
-			mark(names, n.Values)
+	for _, a := range assigned {
+		if id, ok := a.name.(*ast.Ident); ok && ranged[pass.TypesInfo.ObjectOf(id)] {
+			tables[a.value] = true
 		}
-		return true
-	})
+	}
 	return tables
 }
 

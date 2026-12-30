@@ -35,3 +35,7 @@ func parse() (int, error) { return 0, nil }
 func getPair() (a, b int) { return 0, 0 } // want `getPair は値を返すので`
 
 func failure() *Bot { return nil }
+
+func archive() {}
+
+func Swap() {}
