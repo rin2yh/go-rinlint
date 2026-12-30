@@ -27,11 +27,12 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	tests := syntax.WrittenTests(pass.Fset, pass.Files)
+	if len(tests) == 0 {
+		return nil, nil
+	}
 	ours := contracts(pass.Pkg, ownModule(pass))
-	for _, f := range pass.Files {
-		if _, isTest := syntax.SourceOfTest(pass.Fset, f); !isTest || ast.IsGenerated(f) {
-			continue
-		}
+	for _, f := range tests {
 		named := map[ast.Expr]bool{}
 		for n := range ast.Preorder(f) {
 			var double types.Type
@@ -47,7 +48,11 @@ func run(pass *analysis.Pass) (any, error) {
 			default:
 				continue
 			}
-			if i := slices.IndexFunc(ours, func(c contract) bool { return c.isMetBy(double) }); i >= 0 {
+			if types.IsInterface(double) {
+				continue
+			}
+			pointer := types.NewPointer(double)
+			if i := slices.IndexFunc(ours, func(c contract) bool { return types.Implements(pointer, c.methods) }); i >= 0 {
 				pass.Reportf(n.Pos(), "%s の代役を手で書いている。//go:generate go tool mimic gen でモックを作る", ours[i].name)
 			}
 		}
@@ -91,8 +96,4 @@ func contracts(pkg *types.Package, own string) []contract {
 		}
 	}
 	return found
-}
-
-func (c contract) isMetBy(double types.Type) bool {
-	return !types.IsInterface(double) && types.Implements(types.NewPointer(double), c.methods)
 }

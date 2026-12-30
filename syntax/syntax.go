@@ -15,6 +15,16 @@ func SourceOfTest(fset *token.FileSet, f *ast.File) (source string, isTest bool)
 	return base + ".go", true
 }
 
+func WrittenTests(fset *token.FileSet, files []*ast.File) []*ast.File {
+	var tests []*ast.File
+	for _, f := range files {
+		if _, isTest := SourceOfTest(fset, f); isTest && !ast.IsGenerated(f) {
+			tests = append(tests, f)
+		}
+	}
+	return tests
+}
+
 func Funcs(f *ast.File) iter.Seq[*ast.FuncDecl] {
 	return func(yield func(*ast.FuncDecl) bool) {
 		for _, d := range f.Decls {

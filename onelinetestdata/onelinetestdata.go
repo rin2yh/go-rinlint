@@ -24,11 +24,12 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	tests := syntax.WrittenTests(pass.Fset, pass.Files)
+	if len(tests) == 0 {
+		return nil, nil
+	}
 	tables := findTables(pass)
-	for _, f := range pass.Files {
-		if _, isTest := syntax.SourceOfTest(pass.Fset, f); !isTest || ast.IsGenerated(f) {
-			continue
-		}
+	for _, f := range tests {
 		reported := map[ast.Expr]bool{}
 		ast.Inspect(f, func(n ast.Node) bool {
 			if e, ok := n.(ast.Expr); ok && reported[e] {
