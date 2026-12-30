@@ -1,4 +1,4 @@
-package plugin
+package golangci
 
 import (
 	"fmt"
@@ -8,20 +8,26 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
+const (
+	Syntax    = register.LoadModeSyntax
+	TypesInfo = register.LoadModeTypesInfo
+)
+
 type plugin struct {
 	analyzer *analysis.Analyzer
 	loadMode string
 }
 
 func Register(analyzer *analysis.Analyzer, loadMode string) {
-	register.Plugin(analyzer.Name, func(conf any) (register.LinterPlugin, error) {
+	name := analyzer.Name
+	register.Plugin(name, func(conf any) (register.LinterPlugin, error) {
 		settings, err := register.DecodeSettings[map[string]any](conf)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", analyzer.Name, err)
+			return nil, fmt.Errorf("%s: %w", name, err)
 		}
-		for name, value := range settings {
-			if err := analyzer.Flags.Set(name, flagValue(value)); err != nil {
-				return nil, fmt.Errorf("%s: settings.%s: %w", analyzer.Name, name, err)
+		for key, value := range settings {
+			if err := analyzer.Flags.Set(key, flagValue(value)); err != nil {
+				return nil, fmt.Errorf("%s: settings.%s: %w", name, key, err)
 			}
 		}
 		return plugin{analyzer: analyzer, loadMode: loadMode}, nil

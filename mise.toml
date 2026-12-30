@@ -1,17 +1,29 @@
 [tools]
 go = "1.27.5"
 
+[env]
+GOLANGCI_LINT_CACHE = "{{config_root}}/bin/golangci-lint-cache"
+
 [tasks.test]
 description = "Run the Go test suites"
 run = "go test -race ./..."
 
 [tasks.lint]
-description = "Check formatting, run go vet, and check that actions.lock covers the workflows"
+description = "Check formatting, run go vet and the linters of this repository on itself, and check that actions.lock covers the workflows"
+depends = ["lint-build"]
 run = [
   'test -z "$(gofmt -l .)" || { gofmt -l . >&2; echo "run gofmt -w ." >&2; exit 1; }',
   "go vet ./...",
+  "bin/golangci-lint-custom run",
   "go tool -modfile=tools/dev/go.mod gh-actions-lock --verify-local",
 ]
+
+[tasks.lint-build]
+description = "Build golangci-lint with the linters of this repository"
+sources = [".custom-gcl.yml", "tools/dev/go.*", "go.*", "**/*.go"]
+outputs = ["bin/golangci-lint-custom"]
+env = { CGO_ENABLED = "0", GOFLAGS = "-trimpath" }
+run = ["go tool -modfile=tools/dev/go.mod golangci-lint custom", "bin/golangci-lint-custom cache clean"]
 
 [tasks.actions-lock]
 description = "Lock the actions used in .github/workflows to commits in actions.lock (needs a GitHub login with gh)"

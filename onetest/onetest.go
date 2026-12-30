@@ -10,16 +10,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/rin2yh/go-rinlint/plugin"
 	"github.com/rin2yh/go-rinlint/syntax"
 )
-
-func init() {
-	plugin.Register(Analyzer, register.LoadModeSyntax)
-}
 
 var Analyzer = &analysis.Analyzer{
 	Name: "onetest",

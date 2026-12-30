@@ -1,17 +1,11 @@
 package nocomment
 
 import (
+	"go/ast"
 	"strings"
 
-	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
-
-	"github.com/rin2yh/go-rinlint/plugin"
 )
-
-func init() {
-	plugin.Register(Analyzer, register.LoadModeSyntax)
-}
 
 var Analyzer = &analysis.Analyzer{
 	Name: "nocomment",
@@ -25,6 +19,9 @@ func allowed(text string) bool {
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, f := range pass.Files {
+		if ast.IsGenerated(f) {
+			continue
+		}
 		for _, g := range f.Comments {
 			for _, c := range g.List {
 				if !allowed(c.Text) {

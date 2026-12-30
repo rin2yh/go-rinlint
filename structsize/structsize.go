@@ -3,17 +3,10 @@ package structsize
 import (
 	"go/ast"
 
-	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
-
-	"github.com/rin2yh/go-rinlint/plugin"
 )
 
 const maxFields = 15
-
-func init() {
-	plugin.Register(Analyzer, register.LoadModeSyntax)
-}
 
 var Analyzer = &analysis.Analyzer{
 	Name: "structsize",
@@ -23,6 +16,9 @@ var Analyzer = &analysis.Analyzer{
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, f := range pass.Files {
+		if ast.IsGenerated(f) {
+			continue
+		}
 		for n := range ast.Preorder(f) {
 			st, ok := n.(*ast.StructType)
 			if !ok {

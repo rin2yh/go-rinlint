@@ -7,16 +7,13 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/rin2yh/go-rinlint/plugin"
 	"github.com/rin2yh/go-rinlint/syntax"
 )
 
 func init() {
 	Analyzer.Flags.Func("verbs", "comma-separated verbs to allow in addition to the built-in list", addVerbs)
-	plugin.Register(Analyzer, register.LoadModeSyntax)
 }
 
 //go:embed verbs.txt
@@ -32,6 +29,9 @@ var Analyzer = &analysis.Analyzer{
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, f := range pass.Files {
+		if _, isTest := syntax.SourceOfTest(pass.Fset, f); isTest || ast.IsGenerated(f) {
+			continue
+		}
 		for fn := range syntax.Funcs(f) {
 			if isEntryPoint(fn) {
 				continue
