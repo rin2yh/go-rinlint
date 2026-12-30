@@ -1,6 +1,7 @@
 package nocomment
 
 import (
+	"go/ast"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -18,6 +19,9 @@ func allowed(text string) bool {
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, f := range pass.Files {
+		if ast.IsGenerated(f) {
+			continue
+		}
 		for _, g := range f.Comments {
 			for _, c := range g.List {
 				if !allowed(c.Text) {
