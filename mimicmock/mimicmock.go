@@ -6,10 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/rin2yh/go-rinlint/plugin"
 	"github.com/rin2yh/go-rinlint/syntax"
 )
 
@@ -17,7 +15,6 @@ var module string
 
 func init() {
 	Analyzer.Flags.StringVar(&module, "module", "", "module path whose interfaces must be mocked by mimic (default: the module of the analyzed package)")
-	plugin.Register(Analyzer, register.LoadModeTypesInfo)
 }
 
 var Analyzer = &analysis.Analyzer{

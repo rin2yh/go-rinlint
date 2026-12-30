@@ -3,17 +3,10 @@ package structsize
 import (
 	"go/ast"
 
-	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
-
-	"github.com/rin2yh/go-rinlint/plugin"
 )
 
 const maxFields = 15
-
-func init() {
-	plugin.Register(Analyzer, register.LoadModeSyntax)
-}
 
 var Analyzer = &analysis.Analyzer{
 	Name: "structsize",

@@ -3,15 +3,8 @@ package nocomment
 import (
 	"strings"
 
-	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
-
-	"github.com/rin2yh/go-rinlint/plugin"
 )
-
-func init() {
-	plugin.Register(Analyzer, register.LoadModeSyntax)
-}
 
 var Analyzer = &analysis.Analyzer{
 	Name: "nocomment",
