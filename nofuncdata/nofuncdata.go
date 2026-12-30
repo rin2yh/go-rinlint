@@ -2,7 +2,6 @@ package nofuncdata
 
 import (
 	"go/ast"
-	"go/types"
 
 	"golang.org/x/tools/go/analysis"
 
@@ -33,39 +32,27 @@ func run(pass *analysis.Pass) (any, error) {
 
 func reportFuncs(pass *analysis.Pass, table *ast.CompositeLit) {
 	reported := map[ast.Expr]bool{}
-	report := func(e ast.Expr) {
-		pass.Reportf(e.Pos(), "table の要素に関数を入れず、値だけで書く")
-		reported[e] = true
-	}
-	for _, row := range table.Elts {
-		if v := syntax.Value(row); isFunc(pass.TypesInfo, v) {
-			report(v)
+	report := func(values ...ast.Expr) {
+		for _, e := range values {
+			if v := syntax.Value(e); syntax.IsFunc(pass.TypesInfo, v) {
+				pass.Reportf(v.Pos(), "table の要素に関数を入れず、値だけで書く")
+				reported[v] = true
+			}
 		}
-		ast.Inspect(row, func(n ast.Node) bool {
-			if e, ok := n.(ast.Expr); ok && reported[e] {
-				return false
-			}
-			switch n := n.(type) {
-			case *ast.FuncLit:
-				report(n)
-				return false
-			case *ast.CompositeLit:
-				for _, e := range n.Elts {
-					if v := syntax.Value(e); isFunc(pass.TypesInfo, v) {
-						report(v)
-					}
-				}
-			}
-			return true
-		})
 	}
-}
-
-func isFunc(info *types.Info, e ast.Expr) bool {
-	tv, ok := info.Types[e]
-	if !ok || tv.IsNil() {
-		return false
-	}
-	_, ok = tv.Type.Underlying().(*types.Signature)
-	return ok
+	ast.Inspect(table, func(n ast.Node) bool {
+		if e, ok := n.(ast.Expr); ok && reported[e] {
+			return false
+		}
+		switch n := n.(type) {
+		case *ast.FuncLit:
+			report(n)
+			return false
+		case *ast.CompositeLit:
+			report(n.Elts...)
+		case *ast.CallExpr:
+			report(n.Args...)
+		}
+		return true
+	})
 }

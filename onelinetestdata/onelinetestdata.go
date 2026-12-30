@@ -3,7 +3,6 @@ package onelinetestdata
 import (
 	"go/ast"
 	"go/token"
-	"go/types"
 	"slices"
 
 	"golang.org/x/tools/go/analysis"
@@ -68,8 +67,7 @@ func needsLines(pass *analysis.Pass, e ast.Expr) bool {
 			found = found || isSplit(pass, n.Pos(), n.End())
 		case *ast.CompositeLit:
 			found = found || slices.ContainsFunc(n.Elts, func(e ast.Expr) bool {
-				_, ok := pass.TypesInfo.TypeOf(syntax.Value(e)).Underlying().(*types.Signature)
-				return ok
+				return syntax.IsFunc(pass.TypesInfo, syntax.Value(e))
 			})
 		}
 		return !found

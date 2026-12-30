@@ -100,13 +100,7 @@ func TestTables(t *testing.T) {
 			if _, err := new(types.Config).Check("a", fset, files, info); err != nil {
 				t.Fatal(err)
 			}
-			got := 0
-			for e := range syntax.Tables(info, files) {
-				if _, ok := e.(*ast.CompositeLit); ok {
-					got++
-				}
-			}
-			if got != tt.want {
+			if got := len(syntax.Tables(info, files)); got != tt.want {
 				t.Errorf("Tables() has %d literals, want %d", got, tt.want)
 			}
 		})
@@ -126,6 +120,33 @@ func TestValue(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := syntax.Value(tt.elt); got != v {
 				t.Errorf("Value() = %v, want %v", got, v)
+			}
+		})
+	}
+}
+
+func TestIsFunc(t *testing.T) {
+	tests := []struct {
+		arg  string
+		want bool
+	}{
+		{"g(f)", true},
+		{"g(func() {})", true},
+		{"g(nil)", false},
+		{"new(func())", false},
+		{"len(s)", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.arg, func(t *testing.T) {
+			fset := token.NewFileSet()
+			file := parse(t, fset, "a.go", "package a\nvar _ = "+tt.arg+"\nvar s string\nfunc f() {}\nfunc g(func()) int { return 1 }")
+			info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}}
+			if _, err := new(types.Config).Check("a", fset, []*ast.File{file}, info); err != nil {
+				t.Fatal(err)
+			}
+			call := file.Decls[0].(*ast.GenDecl).Specs[0].(*ast.ValueSpec).Values[0].(*ast.CallExpr)
+			if got := syntax.IsFunc(info, call.Args[0]); got != tt.want {
+				t.Errorf("IsFunc() = %v, want %v", got, tt.want)
 			}
 		})
 	}

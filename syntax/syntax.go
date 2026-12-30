@@ -53,17 +53,19 @@ type assignment struct {
 	value ast.Expr
 }
 
-func Tables(info *types.Info, files []*ast.File) map[ast.Expr]bool {
-	tables := map[ast.Expr]bool{}
+func Tables(info *types.Info, files []*ast.File) map[*ast.CompositeLit]bool {
+	tables := map[*ast.CompositeLit]bool{}
 	ranged := map[types.Object]bool{}
 	var assigned []assignment
 	for _, f := range files {
 		for n := range ast.Preorder(f) {
 			switch n := n.(type) {
 			case *ast.RangeStmt:
-				tables[n.X] = true
-				if id, ok := n.X.(*ast.Ident); ok {
-					ranged[info.ObjectOf(id)] = true
+				switch x := n.X.(type) {
+				case *ast.CompositeLit:
+					tables[x] = true
+				case *ast.Ident:
+					ranged[info.ObjectOf(x)] = true
 				}
 			case *ast.AssignStmt:
 				if len(n.Lhs) != len(n.Rhs) {
@@ -83,8 +85,10 @@ func Tables(info *types.Info, files []*ast.File) map[ast.Expr]bool {
 		}
 	}
 	for _, a := range assigned {
-		if id, ok := a.name.(*ast.Ident); ok && ranged[info.ObjectOf(id)] {
-			tables[a.value] = true
+		id, isIdent := a.name.(*ast.Ident)
+		lit, isLit := a.value.(*ast.CompositeLit)
+		if isIdent && isLit && ranged[info.ObjectOf(id)] {
+			tables[lit] = true
 		}
 	}
 	return tables
@@ -95,4 +99,13 @@ func Value(e ast.Expr) ast.Expr {
 		e = kv.Value
 	}
 	return e
+}
+
+func IsFunc(info *types.Info, e ast.Expr) bool {
+	tv := info.Types[e]
+	if !tv.IsValue() {
+		return false
+	}
+	_, ok := tv.Type.Underlying().(*types.Signature)
+	return ok
 }

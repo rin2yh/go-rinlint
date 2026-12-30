@@ -18,11 +18,14 @@ func tables() {
 	}
 	cases := []*spec{
 		{name: "a", want: one()},
+		{name: "type argument", want: len(make([]func(), 1))},
+		{name: "pointer", want: size(new(func() int))},
 		{name: "keyed", change: rename},                              // want `^table の要素に関数を入れず`
 		{name: "nested", mock: mock{run: one}},                       // want `^table の要素に関数を入れず`
 		{name: "called", want: func() int { return 1 }()},            // want `^table の要素に関数を入れず`
 		{name: strings.Map(func(r rune) rune { return r + 1 }, "a")}, // want `^table の要素に関数を入れず`
 		{change: rename, mock: mock{run: one}},                       // want `^table の要素に関数を入れず` `^table の要素に関数を入れず`
+		{name: strings.Map(next, "a")},                               // want `^table の要素に関数を入れず`
 	}
 	for range cases {
 	}
@@ -33,6 +36,10 @@ func tables() {
 	} {
 	}
 }
+
+func size(f *func() int) int { return 1 }
+
+func next(r rune) rune { return r + 1 }
 
 func outsideTables() []any {
 	m := mock{run: one}
