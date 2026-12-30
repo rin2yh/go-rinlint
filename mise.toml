@@ -1,0 +1,22 @@
+[tools]
+go = "1.27.5"
+
+[tasks.test]
+description = "Run the Go test suites"
+run = "go test -race ./..."
+
+[tasks.lint]
+description = "Check formatting, run go vet, and check that actions.lock covers the workflows"
+run = [
+  'test -z "$(gofmt -l .)" || { gofmt -l . >&2; echo "run gofmt -w ." >&2; exit 1; }',
+  "go vet ./...",
+  "go tool -modfile=tools/dev/go.mod gh-actions-lock --verify-local",
+]
+
+[tasks.actions-lock]
+description = "Lock the actions used in .github/workflows to commits in actions.lock (needs a GitHub login with gh)"
+run = "go tool -modfile=tools/dev/go.mod gh-actions-lock"
+
+[tasks."actions-lock:verify"]
+description = "Check actions.lock against the workflows and the action repositories on GitHub (needs a GitHub login with gh)"
+run = "go tool -modfile=tools/dev/go.mod gh-actions-lock --verify"
