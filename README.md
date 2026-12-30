@@ -7,19 +7,21 @@ Go のリンター集です。各リンターは `golang.org/x/tools/go/analysis
 | パッケージ | 役割 |
 | --- | --- |
 | `funcname` などリンターごとのパッケージ | `Analyzer` だけを公開します |
-| `rinlint`（ルート） | `Linters()` で全リンターの一覧を返します |
-| `golangci` | 一覧を golangci-lint のモジュールプラグインとして登録します |
+| `golangci/funcname` などリンターごとのパッケージ | そのリンターを golangci-lint のモジュールプラグインとして登録します |
+| `golangci` | 登録の共通部品です。golangci-lint に依存するのは `golangci` の下だけです |
 
-動かす道具を替えるときは、`Linters()` を受け取るパッケージを 1 つ足します。リンター側は変えません。
+リンターは 1 個ずつ選んで使います。動かす道具を替えるときも、リンター側は変えません。
 
 ## golangci-lint から使う
 
-`.custom-gcl.yml`:
+使うリンターだけを `.custom-gcl.yml` に並べます。
 
 ```yaml
 plugins:
   - module: github.com/rin2yh/go-rinlint
-    import: github.com/rin2yh/go-rinlint/golangci
+    import: github.com/rin2yh/go-rinlint/golangci/funcname
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/nocomment
 ```
 
 `.golangci.yml` の `settings.custom.<名前>.settings` に書いた値は、そのリンターのフラグに渡ります。

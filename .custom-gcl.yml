@@ -3,5 +3,26 @@ name: golangci-lint-custom
 destination: ./bin
 plugins:
   - module: github.com/rin2yh/go-rinlint
-    import: github.com/rin2yh/go-rinlint/golangci
+    import: github.com/rin2yh/go-rinlint/golangci/funcname
+    path: .
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/mimicmock
+    path: .
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/nocomment
+    path: .
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/onelinetestdata
+    path: .
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/onetest
+    path: .
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/structsize
+    path: .
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/tabletest
+    path: .
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/testpair
     path: .

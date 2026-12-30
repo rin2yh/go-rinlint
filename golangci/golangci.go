@@ -6,33 +6,31 @@ import (
 
 	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
-
-	"github.com/rin2yh/go-rinlint"
 )
 
-func init() {
-	for _, l := range rinlint.Linters() {
-		Register(l)
-	}
-}
+const (
+	Syntax    = register.LoadModeSyntax
+	TypesInfo = register.LoadModeTypesInfo
+)
 
 type plugin struct {
-	linter rinlint.Linter
+	analyzer *analysis.Analyzer
+	loadMode string
 }
 
-func Register(l rinlint.Linter) {
-	name := l.Analyzer.Name
+func Register(analyzer *analysis.Analyzer, loadMode string) {
+	name := analyzer.Name
 	register.Plugin(name, func(conf any) (register.LinterPlugin, error) {
 		settings, err := register.DecodeSettings[map[string]any](conf)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		for key, value := range settings {
-			if err := l.Analyzer.Flags.Set(key, flagValue(value)); err != nil {
+			if err := analyzer.Flags.Set(key, flagValue(value)); err != nil {
 				return nil, fmt.Errorf("%s: settings.%s: %w", name, key, err)
 			}
 		}
-		return plugin{linter: l}, nil
+		return plugin{analyzer: analyzer, loadMode: loadMode}, nil
 	})
 }
 
@@ -49,12 +47,9 @@ func flagValue(value any) string {
 }
 
 func (p plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
-	return []*analysis.Analyzer{p.linter.Analyzer}, nil
+	return []*analysis.Analyzer{p.analyzer}, nil
 }
 
 func (p plugin) GetLoadMode() string {
-	if p.linter.NeedsTypes {
-		return register.LoadModeTypesInfo
-	}
-	return register.LoadModeSyntax
+	return p.loadMode
 }

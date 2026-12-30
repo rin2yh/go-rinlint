@@ -4,33 +4,23 @@ import (
 	"testing"
 
 	"github.com/golangci/plugin-module-register/register"
-	"golang.org/x/tools/go/analysis"
-
-	"github.com/rin2yh/go-rinlint"
 	"github.com/rin2yh/go-rinlint/golangci"
+	"golang.org/x/tools/go/analysis"
 )
-
-func Test_init(t *testing.T) {
-	for _, l := range rinlint.Linters() {
-		if _, err := register.GetPlugin(l.Analyzer.Name); err != nil {
-			t.Error(err)
-		}
-	}
-}
 
 func TestRegister(t *testing.T) {
 	tests := []struct {
-		name       string
-		needsTypes bool
-		want       string
+		name     string
+		loadMode string
+		want     string
 	}{
-		{name: "syntaxonly", needsTypes: false, want: register.LoadModeSyntax},
-		{name: "typed", needsTypes: true, want: register.LoadModeTypesInfo},
+		{name: "syntaxonly", loadMode: golangci.Syntax, want: register.LoadModeSyntax},
+		{name: "typed", loadMode: golangci.TypesInfo, want: register.LoadModeTypesInfo},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			analyzer := &analysis.Analyzer{Name: tt.name}
-			golangci.Register(rinlint.Linter{Analyzer: analyzer, NeedsTypes: tt.needsTypes})
+			golangci.Register(analyzer, tt.loadMode)
 
 			newPlugin, err := register.GetPlugin(tt.name)
 			if err != nil {
@@ -58,7 +48,7 @@ func TestRegister_settings(t *testing.T) {
 	analyzer := &analysis.Analyzer{Name: "configured"}
 	text := analyzer.Flags.String("text", "", "")
 	list := analyzer.Flags.String("list", "", "")
-	golangci.Register(rinlint.Linter{Analyzer: analyzer})
+	golangci.Register(analyzer, golangci.Syntax)
 
 	newPlugin, err := register.GetPlugin("configured")
 	if err != nil {
