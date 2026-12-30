@@ -1,0 +1,7 @@
+version: v2.16.0
+name: golangci-lint-custom
+destination: ./bin
+plugins:
+  - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci
+    path: .

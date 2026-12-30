@@ -1,0 +1,36 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - funcname
+    - mimicmock
+    - nocomment
+    - onelinetestdata
+    - onetest
+    - structsize
+    - tabletest
+    - testpair
+  settings:
+    custom:
+      funcname:
+        type: module
+      mimicmock:
+        type: module
+      nocomment:
+        type: module
+      onelinetestdata:
+        type: module
+      onetest:
+        type: module
+      structsize:
+        type: module
+      tabletest:
+        type: module
+      testpair:
+        type: module
+  exclusions:
+    rules:
+      - path: ^golangci/
+        linters:
+          - funcname
+          - onetest
