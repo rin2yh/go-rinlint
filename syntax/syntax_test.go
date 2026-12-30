@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"slices"
 	"testing"
 
@@ -74,6 +75,57 @@ func TestTakesT(t *testing.T) {
 			f := parse(t, token.NewFileSet(), "a.go", "package a\nfunc f("+tt.params+") {}")
 			if got := syntax.TakesT(f.Decls[0].(*ast.FuncDecl).Type); got != tt.want {
 				t.Errorf("TakesT() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestTables(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want int
+	}{
+		{"direct", "for range []int{1} {}", 1},
+		{"assigned", "a := []int{1}; for range a {}", 1},
+		{"declared", "var a = []int{1}; for range a {}", 1},
+		{"unused", "a := []int{1}; _ = a", 0},
+		{"shadowed", "a := []int{1}; _ = a; { a := []int{2}; for range a {} }", 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fset := token.NewFileSet()
+			files := []*ast.File{parse(t, fset, "a.go", "package a\nfunc f() { "+tt.body+" }")}
+			info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}}
+			if _, err := new(types.Config).Check("a", fset, files, info); err != nil {
+				t.Fatal(err)
+			}
+			got := 0
+			for e := range syntax.Tables(info, files) {
+				if _, ok := e.(*ast.CompositeLit); ok {
+					got++
+				}
+			}
+			if got != tt.want {
+				t.Errorf("Tables() has %d literals, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestValue(t *testing.T) {
+	v := ast.NewIdent("v")
+	tests := []struct {
+		name string
+		elt  ast.Expr
+	}{
+		{"pair", &ast.KeyValueExpr{Key: ast.NewIdent("k"), Value: v}},
+		{"value", v},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := syntax.Value(tt.elt); got != v {
+				t.Errorf("Value() = %v, want %v", got, v)
 			}
 		})
 	}

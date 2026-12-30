@@ -5,6 +5,7 @@ linters:
     - funcname
     - mimicmock
     - nocomment
+    - nofuncdata
     - onelinetestdata
     - onetest
     - structsize
@@ -17,6 +18,8 @@ linters:
       mimicmock:
         type: module
       nocomment:
+        type: module
+      nofuncdata:
         type: module
       onelinetestdata:
         type: module

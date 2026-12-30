@@ -3,6 +3,7 @@ package syntax
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 	"iter"
 	"strings"
 )
@@ -45,4 +46,53 @@ func TakesT(fn *ast.FuncType) bool {
 	}
 	sel, ok := star.X.(*ast.SelectorExpr)
 	return ok && sel.Sel.Name == "T"
+}
+
+type assignment struct {
+	name  ast.Expr
+	value ast.Expr
+}
+
+func Tables(info *types.Info, files []*ast.File) map[ast.Expr]bool {
+	tables := map[ast.Expr]bool{}
+	ranged := map[types.Object]bool{}
+	var assigned []assignment
+	for _, f := range files {
+		for n := range ast.Preorder(f) {
+			switch n := n.(type) {
+			case *ast.RangeStmt:
+				tables[n.X] = true
+				if id, ok := n.X.(*ast.Ident); ok {
+					ranged[info.ObjectOf(id)] = true
+				}
+			case *ast.AssignStmt:
+				if len(n.Lhs) != len(n.Rhs) {
+					continue
+				}
+				for i, v := range n.Rhs {
+					assigned = append(assigned, assignment{n.Lhs[i], v})
+				}
+			case *ast.ValueSpec:
+				if len(n.Names) != len(n.Values) {
+					continue
+				}
+				for i, v := range n.Values {
+					assigned = append(assigned, assignment{n.Names[i], v})
+				}
+			}
+		}
+	}
+	for _, a := range assigned {
+		if id, ok := a.name.(*ast.Ident); ok && ranged[info.ObjectOf(id)] {
+			tables[a.value] = true
+		}
+	}
+	return tables
+}
+
+func Value(e ast.Expr) ast.Expr {
+	if kv, ok := e.(*ast.KeyValueExpr); ok {
+		e = kv.Value
+	}
+	return e
 }

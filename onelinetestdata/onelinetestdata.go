@@ -22,7 +22,7 @@ func run(pass *analysis.Pass) (any, error) {
 	if len(tests) == 0 {
 		return nil, nil
 	}
-	tables := findTables(pass)
+	tables := syntax.Tables(pass.TypesInfo, pass.Files)
 	for _, f := range tests {
 		reported := map[ast.Expr]bool{}
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -35,7 +35,7 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 			if tables[lit] {
 				for _, e := range lit.Elts {
-					row := value(e)
+					row := syntax.Value(e)
 					if ref, ok := row.(*ast.UnaryExpr); ok {
 						row = ref.X
 					}
@@ -56,55 +56,6 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-type assignment struct {
-	name  ast.Expr
-	value ast.Expr
-}
-
-func findTables(pass *analysis.Pass) map[ast.Expr]bool {
-	tables := map[ast.Expr]bool{}
-	ranged := map[types.Object]bool{}
-	var assigned []assignment
-	for _, f := range pass.Files {
-		for n := range ast.Preorder(f) {
-			switch n := n.(type) {
-			case *ast.RangeStmt:
-				tables[n.X] = true
-				if id, ok := n.X.(*ast.Ident); ok {
-					ranged[pass.TypesInfo.ObjectOf(id)] = true
-				}
-			case *ast.AssignStmt:
-				if len(n.Lhs) != len(n.Rhs) {
-					continue
-				}
-				for i, v := range n.Rhs {
-					assigned = append(assigned, assignment{n.Lhs[i], v})
-				}
-			case *ast.ValueSpec:
-				if len(n.Names) != len(n.Values) {
-					continue
-				}
-				for i, v := range n.Values {
-					assigned = append(assigned, assignment{n.Names[i], v})
-				}
-			}
-		}
-	}
-	for _, a := range assigned {
-		if id, ok := a.name.(*ast.Ident); ok && ranged[pass.TypesInfo.ObjectOf(id)] {
-			tables[a.value] = true
-		}
-	}
-	return tables
-}
-
-func value(e ast.Expr) ast.Expr {
-	if kv, ok := e.(*ast.KeyValueExpr); ok {
-		e = kv.Value
-	}
-	return e
-}
-
 func isSplit(pass *analysis.Pass, from, to token.Pos) bool {
 	return pass.Fset.Position(from).Line != pass.Fset.Position(to).Line
 }
@@ -117,7 +68,7 @@ func needsLines(pass *analysis.Pass, e ast.Expr) bool {
 			found = found || isSplit(pass, n.Pos(), n.End())
 		case *ast.CompositeLit:
 			found = found || slices.ContainsFunc(n.Elts, func(e ast.Expr) bool {
-				_, ok := pass.TypesInfo.TypeOf(value(e)).Underlying().(*types.Signature)
+				_, ok := pass.TypesInfo.TypeOf(syntax.Value(e)).Underlying().(*types.Signature)
 				return ok
 			})
 		}

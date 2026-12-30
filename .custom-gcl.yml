@@ -12,6 +12,9 @@ plugins:
     import: github.com/rin2yh/go-rinlint/golangci/nocomment
     path: .
   - module: github.com/rin2yh/go-rinlint
+    import: github.com/rin2yh/go-rinlint/golangci/nofuncdata
+    path: .
+  - module: github.com/rin2yh/go-rinlint
     import: github.com/rin2yh/go-rinlint/golangci/onelinetestdata
     path: .
   - module: github.com/rin2yh/go-rinlint
