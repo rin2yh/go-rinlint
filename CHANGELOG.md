@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.1.1](https://github.com/rin2yh/go-rinlint/compare/v0.1.0...v0.1.1) - 2026-12-30
+
+- テストデータに関数を入れることを指摘する nofuncdata を足す by @rin2yh in https://github.com/rin2yh/go-rinlint/pull/10
+
 ## [v0.1.0](https://github.com/rin2yh/go-rinlint/commits/v0.1.0) - 2026-12-30
 
 - assie の自作リンターを移す by @rin2yh in https://github.com/rin2yh/go-rinlint/pull/1
