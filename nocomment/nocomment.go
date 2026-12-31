@@ -53,37 +53,25 @@ func exportedDocs(f *ast.File) map[*ast.CommentGroup]bool {
 	docs := map[*ast.CommentGroup]bool{f.Doc: true}
 	ast.Inspect(f, func(n ast.Node) bool {
 		var doc *ast.CommentGroup
+		ok := true
 		switch n := n.(type) {
+		case *ast.BlockStmt, *ast.FuncType:
+			return false
 		case *ast.FuncDecl:
-			if isExportedFunc(n) {
-				docs[n.Doc] = true
-			}
-			return false
-		case *ast.FuncLit, *ast.FuncType:
-			return false
+			doc, ok = n.Doc, isExportedFunc(n)
 		case *ast.GenDecl:
-			if !slices.ContainsFunc(n.Specs, isExportedSpec) {
-				return false
-			}
-			doc = n.Doc
+			doc, ok = n.Doc, slices.ContainsFunc(n.Specs, isExportedSpec)
 		case *ast.TypeSpec:
-			if !isExportedSpec(n) {
-				return false
-			}
-			doc = n.Doc
+			doc, ok = n.Doc, isExportedSpec(n)
 		case *ast.ValueSpec:
-			if !isExportedSpec(n) {
-				return false
-			}
-			doc = n.Doc
+			doc, ok = n.Doc, isExportedSpec(n)
 		case *ast.Field:
-			if !isExportedField(n) {
-				return false
-			}
-			doc = n.Doc
+			doc, ok = n.Doc, isExportedField(n)
 		}
-		docs[doc] = true
-		return true
+		if ok && doc != nil {
+			docs[doc] = true
+		}
+		return ok
 	})
 	return docs
 }
