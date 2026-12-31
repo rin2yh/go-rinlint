@@ -25,3 +25,18 @@ plugins:
 ```
 
 `.golangci.yml` の `settings.custom.<名前>.settings` に書いた値は、そのリンターのフラグに渡ります。
+
+### nocomment
+
+`exported` を `true` にすると、パッケージの説明と、公開された宣言の直前の doc コメントを許します。公開された型の、公開されたメソッドとフィールドも含みます。既定は `false` です。
+
+```yaml
+settings:
+  custom:
+    nocomment:
+      type: module
+      settings:
+        exported: true
+```
+
+行末、関数の中、非公開の宣言、`_test.go` のコメントは、`true` のときも指摘します。`main` パッケージと `internal/` の下も、名前が公開されていれば許します。

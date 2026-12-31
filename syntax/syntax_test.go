@@ -151,3 +151,29 @@ func TestIsFunc(t *testing.T) {
 		})
 	}
 }
+
+func TestTypeName(t *testing.T) {
+	tests := []struct {
+		expr string
+		want string
+	}{
+		{expr: "T", want: "T"},
+		{expr: "*T", want: "T"},
+		{expr: "(*T)", want: "T"},
+		{expr: "pkg.T", want: "T"},
+		{expr: "*T[K]", want: "T"},
+		{expr: "T[K, V]", want: "T"},
+		{expr: "[]T", want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.expr, func(t *testing.T) {
+			e, err := parser.ParseExpr(tt.expr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := syntax.TypeName(e); got != tt.want {
+				t.Errorf("TypeName(%s) = %q, want %q", tt.expr, got, tt.want)
+			}
+		})
+	}
+}
