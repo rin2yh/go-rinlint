@@ -10,3 +10,6 @@ var self string
 func f() int { //nolint:revive
 	return len(self) /* inline */ // want "コメントは書かず" "コメントは書かず"
 }
+
+// F is exported // want "コメントは書かず"
+func F() {}

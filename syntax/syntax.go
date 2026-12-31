@@ -109,3 +109,21 @@ func IsFunc(info *types.Info, e ast.Expr) bool {
 	_, ok := tv.Type.Underlying().(*types.Signature)
 	return ok
 }
+
+func TypeName(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.Ident:
+		return e.Name
+	case *ast.SelectorExpr:
+		return e.Sel.Name
+	case *ast.StarExpr:
+		return TypeName(e.X)
+	case *ast.ParenExpr:
+		return TypeName(e.X)
+	case *ast.IndexExpr:
+		return TypeName(e.X)
+	case *ast.IndexListExpr:
+		return TypeName(e.X)
+	}
+	return ""
+}

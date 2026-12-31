@@ -66,28 +66,12 @@ func testNames(source string, f *ast.File) (map[string]bool, error) {
 func testName(fn *ast.FuncDecl) string {
 	target := fn.Name.Name
 	if fn.Recv != nil {
-		target = typeName(fn.Recv.List[0].Type) + "_" + target
+		target = syntax.TypeName(fn.Recv.List[0].Type) + "_" + target
 	}
 	if startsLower(target) {
 		return "Test_" + target
 	}
 	return "Test" + target
-}
-
-func typeName(e ast.Expr) string {
-	switch e := e.(type) {
-	case *ast.Ident:
-		return e.Name
-	case *ast.StarExpr:
-		return typeName(e.X)
-	case *ast.ParenExpr:
-		return typeName(e.X)
-	case *ast.IndexExpr:
-		return typeName(e.X)
-	case *ast.IndexListExpr:
-		return typeName(e.X)
-	}
-	return ""
 }
 
 func isTestFunc(fn *ast.FuncDecl) bool {
